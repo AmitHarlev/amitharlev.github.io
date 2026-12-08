@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Dijkstra’s Algorithm Practice</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+
+    
+  </head>
+  <body>
+    
+    <link rel="stylesheet" href="./components/practice.css">
+<main>
+  <header><h1>Dijkstra’s algorithm</h1><button type="button" id="new">New graph</button></header>
+  <section class="graph">
+    <div class="graph-copy"><h2>Shortest path<br>1 → <span id="target"></span></h2></div>
+    <svg viewBox="0 0 540 218" role="img" aria-label="Weighted directed graph" id="drawing"></svg>
+  </section>
+  <section id="past" aria-label="Previous tables"></section>
+  <section class="work">
+    <h2 id="stage" tabindex="-1"></h2>
+    <p id="prompt"></p>
+    <form id="exercise"><div class="scroll"><table id="sheet"></table></div>
+    <p class="notation"><kbd>inf</kbd> = +∞ &nbsp;·&nbsp; <kbd>-</kbd> = undefined</p>
+    <button class="primary" id="check">Check table</button></form>
+    <p id="feedback" role="status"></p>
+    <details id="route" hidden><summary>Show shortest path</summary><p id="path"></p></details>
+  </section>
+</main>
+<script type="module" src="./components/practice.js"></script>
+
+  </body>
+</html>

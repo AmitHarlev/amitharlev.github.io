@@ -1,0 +1,37 @@
+* { box-sizing: border-box }
+body { margin:0; background:#f7f9fa; color:#172e37; font: 1rem/1.5 "Inter",system-ui,sans-serif }
+main { max-width:940px; margin:auto; padding:clamp(20px,4vw,52px) clamp(14px,3vw,34px) }
+header { display:flex; align-items:center; justify-content:space-between; gap:12px }
+h1,h2,h3,p { margin:0 }
+h1 { font: 500 clamp(2rem,5vw,3.6rem)/1.1 Georgia,serif; letter-spacing:-.035em; margin:10px 0 }
+h2 { font: 550 1.6rem/1.2 Georgia,serif }
+#prompt,.notation { color:#48606b }
+button,input { font:inherit }
+button { cursor:pointer; color:inherit; background:white; border:1px solid #a6b8b9; border-radius:6px; padding:.48rem .95rem; white-space:nowrap }
+button:hover { background:#edf4f3 }
+:focus-visible { outline:3px solid #b35c16; outline-offset:2px }
+.graph,.work,#past { background:white; border:1px solid #cfdbdc; border-radius:12px; margin-top:20px; padding:clamp(16px,3vw,28px) }
+.graph { display:grid; grid-template-columns:minmax(150px,1fr) 2.3fr; align-items:center; background:#eaf3f1; gap:16px }
+#prompt:not(:empty) { margin-top:8px }
+summary { cursor:pointer; color:#155f5b; font-weight:600 }
+svg { width:100%; display:block }
+svg text { text-anchor:middle; dominant-baseline:central; font-weight:650 }
+.notation { font-size:.9rem }
+.scroll { overflow-x:auto; padding:3px }
+table { border-collapse:collapse; width:100%; table-layout:fixed; min-width:356px; margin:14px 0 6px; font-variant-numeric:tabular-nums }
+td,th { padding:6px 3px; text-align:center; border-bottom:1px solid #dde6e6 }
+th:first-child { width:6.3rem; text-align:left; font-weight:600 }
+thead { background:#f1f6f5 }
+th button { min-width:2rem; padding:3px }
+th button[aria-pressed=true] { background:#146860; color:white }
+th button:disabled { cursor:default; opacity:1 }
+input { width:min(100%,4rem); padding:4px 1px; text-align:center; color:inherit; border:1px solid #acbdbf; border-radius:4px }
+input[aria-invalid=true] { border:2px solid #ab352b; background:#ffefe9 }
+.notation { margin:8px 0 14px }
+.primary { background:#146860; color:white; border-color:#146860; font-weight:600 }
+.primary:hover { background:#10564f }
+#feedback:not(:empty) { margin-top:14px; font-weight:550 }
+#feedback.error { color:#973628 }
+#past h2 { font-size:1.15rem }
+#past .scroll + h2 { margin-top:16px }
+@media(max-width:620px){ .graph{grid-template-columns:1fr;gap:6px} }

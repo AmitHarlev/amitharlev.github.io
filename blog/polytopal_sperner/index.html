@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>A simple proof of the polytopal Sperner's lemma</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    
+
+    
+        <link rel="stylesheet" href="/styles/blog.css?v=2" />
+
+        <script>
+        window.MathJax = {
+            tex: {
+              inlineMath: [['$', '$'], ['\\(', '\\)']]
+            }
+        };
+        </script>
+        <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+    
+  </head>
+  <body>
+    
+        <header class="header">
+    <a class="logo" href="/">Amit Harlev</a>
+    <nav>
+      <a href="/blog">Blog</a>
+    </nav>
+  </header>
+    
+    
+<div class="container">
+  
+    <h1 class="title">
+      A simple proof of the polytopal Sperner's lemma
+    </h1>
+    
+      <p class="post-date"><time datetime="2026-12-02">December 2, 2026</time></p>
+    
+  
+
+  
+
+  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+<link rel="stylesheet" href="../convex_duality/post.css">
+<div class="theorem-box" id="sperner-theorem">
+<p><strong>Theorem (Sperner's lemma in two dimensions).</strong> Take a finite triangulation of a triangle whose three corners are labeled 1, 2, and 3, respectively. Label each remaining vertex of the triangulation with one of these three labels. On each side of the original triangle, use only the labels of its two endpoints.</p>
+<p>Then an odd number of triangles in the triangulation have all three labels. In particular, there is at least one such triangle.</p>
+</div>
+<h2>Sperner's lemma in 1 dimension</h2>
+<p>Subdivide an interval into segments. Label the left endpoint 1, the right endpoint 2, and each subdivision point either 1 or 2. Call a segment a <strong>1–2 segment</strong> if its endpoints have different labels, in either order.</p>
+<p>Walk along the interval from left to right. Your label changes exactly when you cross a 1–2 segment. The first change takes you from 1 to 2, the second takes you back to 1, and so on. After an even number of changes you are at 1. Since you finish at 2, you must have crossed an odd number of 1–2 segments.</p>
+<link rel="stylesheet" href="./components/path.css">
+<figure id="interval-plain" class="sperner">
+  <svg viewBox="0 0 556 66" role="img" aria-labelledby="interval-plain-title">
+    <title id="interval-plain-title">Subdivided interval labeled 1, 2, 2, 1, 1, 2, 2, 1, 2 from left to right</title>
+    <path id="interval-line" d="M22 39h512" stroke="#687a71" stroke-width="1.6"/>
+    <g id="interval-vertices">
+      <g fill="#303b35">
+        <circle cx="22" cy="39" r="2.8"/>
+        <circle cx="86" cy="39" r="2.8"/>
+        <circle cx="150" cy="39" r="2.8"/>
+        <circle cx="214" cy="39" r="2.8"/>
+        <circle cx="278" cy="39" r="2.8"/>
+        <circle cx="342" cy="39" r="2.8"/>
+        <circle cx="406" cy="39" r="2.8"/>
+        <circle cx="470" cy="39" r="2.8"/>
+        <circle cx="534" cy="39" r="2.8"/>
+      </g>
+      <text x="22" y="30">1</text>
+      <text x="86" y="30">2</text>
+      <text x="150" y="30">2</text>
+      <text x="214" y="30">1</text>
+      <text x="278" y="30">1</text>
+      <text x="342" y="30">2</text>
+      <text x="406" y="30">2</text>
+      <text x="470" y="30">1</text>
+      <text x="534" y="30">2</text>
+    </g>
+  </svg>
+</figure>
+<figure id="interval-demo" class="sperner">
+  <svg viewBox="0 0 556 66" role="img" aria-labelledby="interval-title interval-desc">
+    <title id="interval-title">Label changes along a subdivided interval</title>
+    <desc id="interval-desc">From left to right the labels are 1, 2, 2, 1, 1, 2, 2, 1, 2. The three changes from 1 to 2 are yellow. The two changes from 2 to 1 are green.</desc>
+    <use href="#interval-line"/>
+    <path d="M22 39h64 M278 39h64 M470 39h64" stroke="#f8e79a" stroke-width="7"/>
+    <path d="M150 39h64 M406 39h64" stroke="#82be91" stroke-width="7"/>
+    <use href="#interval-vertices"/>
+  </svg>
+</figure>
+<figure id="interval-reductions" class="sperner">
+  <svg viewBox="-64 0 556 116" role="img" aria-labelledby="reduction-title reduction-desc">
+    <title id="reduction-title">Removing a repeated label</title>
+    <desc id="reduction-desc">The first row marks the interior 2 in 1–2–2 with an X. The second marks the interior 1 in 1–1–2. Each arrow points to a single 1–2 segment of the same length.</desc>
+    <defs>
+      <text id="reduction-one" y="-9">1</text>
+      <text id="reduction-two" y="-9">2</text>
+      <g id="reduction-interval">
+        <path d="M0 0h132" stroke="#687a71" stroke-width="1.6"/>
+        <circle cx="0" cy="0" r="2.8"/>
+        <circle cx="132" cy="0" r="2.8"/>
+        <use href="#reduction-one"/>
+        <use href="#reduction-two" x="132"/>
+      </g>
+      <g id="reduction-row">
+        <use href="#reduction-interval" x="22"/>
+        <path d="M197 0h34 M225 -5l6 5-6 5" fill="none" stroke="#303b35" stroke-width="1.6" stroke-linejoin="round"/>
+        <use href="#reduction-interval" x="274"/>
+      </g>
+      <g id="reduction-cross">
+        <circle r="2.8"/>
+        <path d="M-4 -4l8 8 M-4 4l8 -8" stroke="#a3442e" stroke-width="2"/>
+      </g>
+    </defs>
+    <g transform="translate(0 40)">
+      <use href="#reduction-row"/>
+      <use href="#reduction-two" x="101"/>
+      <use href="#reduction-cross" x="101"/>
+    </g>
+    <g transform="translate(0 92)">
+      <use href="#reduction-row"/>
+      <use href="#reduction-one" x="101"/>
+      <use href="#reduction-cross" x="101"/>
+    </g>
+  </svg>
+</figure>
+<h2>Following the path in two dimensions</h2>
+<p>Each side of the large triangle uses only the labels at its two corners. Start on the bottom side and cross an edge whenever its endpoints are labeled <strong>1</strong> and <strong>2</strong>.</p>
+<section class="sperner" data-sperner-demo="path" aria-label="Interactive Sperner path">
+  <svg viewBox="0 -6 388 350" role="img" aria-label="Triangulation with vertices labeled 1, 2, or 3."></svg>
+  <div class="sperner-panel">
+    <p aria-live="polite" aria-atomic="true"><strong class="sperner-stage"></strong> <span class="sperner-description"></span></p>
+    <div class="sperner-controls">
+      <button type="button" data-action="back" disabled>Back</button>
+      <button type="button" data-action="next">Trace first path</button>
+      <button type="button" data-action="restart" disabled>Restart</button>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to step through the triangulation.</noscript>
+</section>
+<script defer src="./components/path.js"></script>
+<p>This example has three boundary edges labeled 1–2. In general the number is odd, since the labels along the bottom side start at 1 and end at 2. A path that returns to the boundary pairs two such edges. At least one boundary edge is left unpaired, so its path must end inside the triangulation, in a triangle with all three labels.</p>
+<h2>Triangles with all three labels</h2>
+<section id="fully-labeled" class="sperner" data-sperner-demo="highlight" aria-label="Fully labeled triangles">
+  <svg viewBox="0 -6 388 350" role="img" aria-label="Triangulation with numbered vertices."></svg>
+  <div class="sperner-panel sperner-controls">
+    <button type="button" data-action="highlight" aria-pressed="false">Highlight 1–2–3 triangles</button>
+    <span role="status"></span>
+  </div>
+  <noscript>Enable JavaScript to highlight the triangles.</noscript>
+</section>
+<h2>Following the interior path</h2>
+<section id="interior-path" class="sperner" data-sperner-demo="interior" aria-label="Interior Sperner path">
+  <svg viewBox="0 -6 388 350" role="img" aria-label="Triangulation with vertices labeled 1, 2, or 3."></svg>
+  <div class="sperner-panel">
+    <p aria-live="polite" aria-atomic="true"><strong class="sperner-stage"></strong> <span class="sperner-description"></span></p>
+    <div class="sperner-controls">
+      <button type="button" data-action="back" disabled>Back</button>
+      <button type="button" data-action="next">Trace interior path</button>
+      <button type="button" data-action="restart" disabled>Restart</button>
+    </div>
+  </div>
+  <noscript>Enable JavaScript to step through the triangulation.</noscript>
+</section>
+<div class="theorem-box" id="polytopal-sperner-theorem">
+<p><strong>Theorem (Polytopal Sperner's lemma).</strong> Let $P$ be a convex polytope of dimension $d$ with $n$ vertices. Give its vertices distinct labels from $1$ to $n$, and take a finite triangulation of $P$. Label each vertex of the triangulation with one of these labels. On every face of $P$, use only the labels of the vertices of that face.</p>
+<p>Then at least $n-d$ simplices of dimension $d$ in the triangulation have $d+1$ distinct vertex labels.</p>
+</div>
+<p>For a polygon with $n$ corners, the theorem guarantees at least $n-2$ triangles with three distinct labels. <a href="https://doi.org/10.1006/jcta.2002.3274">De Loera, Peterson, and Su, <em>A Polytopal Generalization of Sperner's Lemma</em></a>.</p>
+<h2>A square</h2>
+<p>The four corners are labeled 1 through 4 clockwise. Along each side, only its two endpoint labels are allowed. Which small triangles have three different labels?</p>
+<section id="square-demo" data-polygon-sides="4" class="sperner" aria-label="Triangulated square">
+  <svg viewBox="0 0 340 300" role="img" aria-label="Labeled triangulation of a square"></svg>
+  <div class="sperner-panel sperner-controls">
+    <button type="button" aria-pressed="false">Highlight three-label triangles</button>
+    <span role="status"></span>
+  </div>
+  <noscript>Enable JavaScript to explore the labeled square.</noscript>
+</section>
+<h3>A square with six labels</h3>
+<p>The allowed labels are {1, 2, 3} on the top, {3, 4} on the right, {4, 5} on the bottom, and {5, 6, 1} on the left. The labels can repeat in any order between the corners. For example, the top side reads 1–3–2–1–2–3.</p>
+<p>Among triangles with three distinct labels, gray marks the <em>degenerate full cells</em>, whose labels all belong to a single side. Yellow marks the remaining full cells.</p>
+<section id="six-label-square" data-polygon-sides="4" data-labeling="six-labels" class="sperner" aria-label="Square with six labels">
+  <svg viewBox="0 0 340 300" role="img" aria-label="Triangulated square with corners labeled 1, 3, 4, and 5 clockwise"></svg>
+  <div class="sperner-panel sperner-controls">
+    <button type="button" aria-pressed="false">Color full cells</button>
+    <span role="status"></span>
+  </div>
+  <noscript>Enable JavaScript to explore the six-label square.</noscript>
+</section>
+<h2>A pentagon</h2>
+<p>Label the corners of a pentagon 1 through 5 in clockwise order. A vertex added along a side can take either endpoint's label. An interior vertex can take any of the five. Look for small triangles whose three vertices all have different labels.</p>
+<section id="pentagon-demo" data-polygon-sides="5" class="sperner" aria-label="Triangulated pentagon">
+  <svg viewBox="0 0 340 300" role="img" aria-label="Labeled triangulation of a regular pentagon"></svg>
+  <div class="sperner-panel sperner-controls">
+    <button type="button" aria-pressed="false">Highlight three-label triangles</button>
+    <span role="status"></span>
+  </div>
+  <noscript>Enable JavaScript to explore the labeled pentagon.</noscript>
+</section>
+<script type="module" src="./components/pentagon.js"></script>
+<h2>The simplex in three dimensions</h2>
+<p>A three-dimensional simplex is a tetrahedron. Label its four corners 1, 2, 3, and 4. Each vertex on a face takes one of that face’s three corner labels. Along an edge of the tetrahedron, only its two endpoint labels are allowed.</p>
+<figure id="tetrahedron-path" class="sperner">
+  <svg viewBox="0 0 370 278" role="img" aria-labelledby="tetrahedron-title">
+    <title id="tetrahedron-title">Two opaque faces of a tetrahedron, each divided into 16 labeled triangles. The left face has corners 1, 2, and 3. Its small triangles with all three labels are highlighted in yellow when the checkbox is selected.</title>
+    <g stroke="#687a71" stroke-width="1.5" stroke-linejoin="round">
+      <polygon points="181,32 44,192 210,239" fill="#d9edff"/>
+      <polygon points="181,32 210,239 316,177" fill="#b5d9fa"/>
+    </g>
+    <g class="face-highlights" fill="#f8e79a">
+      <polygon points="188.25,83.75 195.5,135.5 154,123.75"/>
+      <polygon points="195.5,135.5 202.75,187.25 161.25,175.5"/>
+      <polygon points="202.75,187.25 161.25,175.5 168.5,227.25"/>
+      <polygon points="119.75,163.75 78.25,152 85.5,203.75"/>
+      <polygon points="78.25,152 85.5,203.75 44,192"/>
+    </g>
+    <g fill="none" stroke="#889b90" stroke-width="0.85">
+      <path d="M188.25,83.75 L146.75,72"/>
+      <path d="M188.25,83.75 L85.5,203.75"/>
+      <path d="M146.75,72 L168.5,227.25"/>
+      <path d="M195.5,135.5 L112.5,112"/>
+      <path d="M195.5,135.5 L127,215.5"/>
+      <path d="M112.5,112 L127,215.5"/>
+      <path d="M202.75,187.25 L78.25,152"/>
+      <path d="M202.75,187.25 L168.5,227.25"/>
+      <path d="M78.25,152 L85.5,203.75"/>
+      <path d="M188.25,83.75 L214.75,68.25"/>
+      <path d="M188.25,83.75 L289.5,192.5"/>
+      <path d="M214.75,68.25 L236.5,223.5"/>
+      <path d="M195.5,135.5 L248.5,104.5"/>
+      <path d="M195.5,135.5 L263,208"/>
+      <path d="M248.5,104.5 L263,208"/>
+      <path d="M202.75,187.25 L282.25,140.75"/>
+      <path d="M202.75,187.25 L236.5,223.5"/>
+      <path d="M282.25,140.75 L289.5,192.5"/>
+    </g>
+    <circle cx="181" cy="32" r="2.8"/>
+    <text x="181" y="23">3</text>
+    <circle cx="188.25" cy="83.75" r="2.8"/>
+    <text x="179.25" y="80.75">3</text>
+    <circle cx="146.75" cy="72" r="2.8"/>
+    <text x="136.75" y="72">3</text>
+    <circle cx="195.5" cy="135.5" r="2.8"/>
+    <text x="186.5" y="132.5">2</text>
+    <circle cx="154" cy="123.75" r="2.8"/>
+    <text x="154" y="116.75">1</text>
+    <circle cx="112.5" cy="112" r="2.8"/>
+    <text x="102.5" y="112">1</text>
+    <circle cx="202.75" cy="187.25" r="2.8"/>
+    <text x="193.75" y="184.25">3</text>
+    <circle cx="161.25" cy="175.5" r="2.8"/>
+    <text x="161.25" y="168.5">1</text>
+    <circle cx="119.75" cy="163.75" r="2.8"/>
+    <text x="119.75" y="156.75">1</text>
+    <circle cx="78.25" cy="152" r="2.8"/>
+    <text x="68.25" y="152">3</text>
+    <circle cx="210" cy="239" r="2.8"/>
+    <text x="210" y="255">2</text>
+    <circle cx="168.5" cy="227.25" r="2.8"/>
+    <text x="168.5" y="243.25">2</text>
+    <circle cx="127" cy="215.5" r="2.8"/>
+    <text x="127" y="231.5">1</text>
+    <circle cx="85.5" cy="203.75" r="2.8"/>
+    <text x="85.5" y="219.75">2</text>
+    <circle cx="44" cy="192" r="2.8"/>
+    <text x="44" y="208">1</text>
+    <circle cx="214.75" cy="68.25" r="2.8"/>
+    <text x="224.75" y="68.25">4</text>
+    <circle cx="222" cy="120" r="2.8"/>
+    <text x="222" y="113">4</text>
+    <circle cx="248.5" cy="104.5" r="2.8"/>
+    <text x="258.5" y="104.5">4</text>
+    <circle cx="229.25" cy="171.75" r="2.8"/>
+    <text x="229.25" y="164.75">2</text>
+    <circle cx="255.75" cy="156.25" r="2.8"/>
+    <text x="255.75" y="149.25">4</text>
+    <circle cx="282.25" cy="140.75" r="2.8"/>
+    <text x="292.25" y="140.75">4</text>
+    <circle cx="236.5" cy="223.5" r="2.8"/>
+    <text x="236.5" y="239.5">2</text>
+    <circle cx="263" cy="208" r="2.8"/>
+    <text x="263" y="224">2</text>
+    <circle cx="289.5" cy="192.5" r="2.8"/>
+    <text x="289.5" y="208.5">4</text>
+    <circle cx="316" cy="177" r="2.8"/>
+    <text x="316" y="193">4</text>
+  </svg>
+  <div class="sperner-panel">
+    <label><input type="checkbox" checked> Highlight 1–2–3 triangles on the left face</label>
+  </div>
+</figure>
+<h2>A cube in three dimensions</h2>
+<p>Label the front corners 1 through 4 clockwise from the upper left, and the corresponding back corners 5 through 8. Divide the cube into a 3 × 3 × 3 grid of smaller cubes. Split each small cube into six tetrahedra along the diagonal from its lower front left corner to its upper back right corner. Each tetrahedron comes from a different order of the three coordinate steps between those corners.</p>
+<p>Give each grid vertex the label of its nearest original corner. On a face, the nearest corner belongs to that face, so this labeling satisfies the Sperner boundary condition.</p>
+<figure id="cube-demo" class="sperner">
+  <svg viewBox="0 0 332 320" role="img" aria-labelledby="cube-title cube-desc">
+    <title id="cube-title">A cube with a Sperner-labeled tetrahedral subdivision</title>
+    <desc id="cube-desc">The front, top, and right faces are visible. Each shows 18 small triangles, with numbered dots at their vertices. Shared edges carry the same labels on both faces.</desc>
+    <polygon points="38,226 181,292 181,149 38,83" fill="#d9edff" stroke="#687a71" stroke-width="1.5"/>
+    <g fill="none" stroke="#97a99d" stroke-width="0.85">
+      <path d="M38,226 L85.67,200.33"/>
+      <path d="M85.67,248 L85.67,200.33"/>
+      <path d="M38,178.33 L85.67,200.33"/>
+      <path d="M38,178.33 L85.67,152.67"/>
+      <path d="M85.67,200.33 L85.67,152.67"/>
+      <path d="M38,130.67 L85.67,152.67"/>
+      <path d="M38,130.67 L85.67,105"/>
+      <path d="M85.67,152.67 L85.67,105"/>
+      <path d="M85.67,248 L133.33,222.33"/>
+      <path d="M133.33,270 L133.33,222.33"/>
+      <path d="M85.67,200.33 L133.33,222.33"/>
+      <path d="M85.67,200.33 L133.33,174.67"/>
+      <path d="M133.33,222.33 L133.33,174.67"/>
+      <path d="M85.67,152.67 L133.33,174.67"/>
+      <path d="M85.67,152.67 L133.33,127"/>
+      <path d="M133.33,174.67 L133.33,127"/>
+      <path d="M133.33,270 L181,244.33"/>
+      <path d="M133.33,222.33 L181,244.33"/>
+      <path d="M133.33,222.33 L181,196.67"/>
+      <path d="M133.33,174.67 L181,196.67"/>
+      <path d="M133.33,174.67 L181,149"/>
+    </g>
+    <polygon points="38,83 181,149 294,84 151,18" fill="#edf7ff" stroke="#687a71" stroke-width="1.5"/>
+    <g fill="none" stroke="#97a99d" stroke-width="0.85">
+      <path d="M38,83 L123.33,83.33"/>
+      <path d="M85.67,105 L123.33,83.33"/>
+      <path d="M75.67,61.33 L123.33,83.33"/>
+      <path d="M75.67,61.33 L161,61.67"/>
+      <path d="M123.33,83.33 L161,61.67"/>
+      <path d="M113.33,39.67 L161,61.67"/>
+      <path d="M113.33,39.67 L198.67,40"/>
+      <path d="M161,61.67 L198.67,40"/>
+      <path d="M85.67,105 L171,105.33"/>
+      <path d="M133.33,127 L171,105.33"/>
+      <path d="M123.33,83.33 L171,105.33"/>
+      <path d="M123.33,83.33 L208.67,83.67"/>
+      <path d="M171,105.33 L208.67,83.67"/>
+      <path d="M161,61.67 L208.67,83.67"/>
+      <path d="M161,61.67 L246.33,62"/>
+      <path d="M208.67,83.67 L246.33,62"/>
+      <path d="M133.33,127 L218.67,127.33"/>
+      <path d="M171,105.33 L218.67,127.33"/>
+      <path d="M171,105.33 L256.33,105.67"/>
+      <path d="M208.67,83.67 L256.33,105.67"/>
+      <path d="M208.67,83.67 L294,84"/>
+    </g>
+    <polygon points="181,292 181,149 294,84 294,227" fill="#b5d9fa" stroke="#687a71" stroke-width="1.5"/>
+    <g fill="none" stroke="#97a99d" stroke-width="0.85">
+      <path d="M181,292 L218.67,222.67"/>
+      <path d="M181,244.33 L218.67,222.67"/>
+      <path d="M218.67,270.33 L218.67,222.67"/>
+      <path d="M218.67,270.33 L256.33,201"/>
+      <path d="M218.67,222.67 L256.33,201"/>
+      <path d="M256.33,248.67 L256.33,201"/>
+      <path d="M256.33,248.67 L294,179.33"/>
+      <path d="M256.33,201 L294,179.33"/>
+      <path d="M181,244.33 L218.67,175"/>
+      <path d="M181,196.67 L218.67,175"/>
+      <path d="M218.67,222.67 L218.67,175"/>
+      <path d="M218.67,222.67 L256.33,153.33"/>
+      <path d="M218.67,175 L256.33,153.33"/>
+      <path d="M256.33,201 L256.33,153.33"/>
+      <path d="M256.33,201 L294,131.67"/>
+      <path d="M256.33,153.33 L294,131.67"/>
+      <path d="M181,196.67 L218.67,127.33"/>
+      <path d="M218.67,175 L218.67,127.33"/>
+      <path d="M218.67,175 L256.33,105.67"/>
+      <path d="M256.33,153.33 L256.33,105.67"/>
+      <path d="M256.33,153.33 L294,84"/>
+    </g>
+    <circle cx="38" cy="226" r="2.8"/>
+    <text x="29" y="229">4</text>
+    <circle cx="38" cy="178.33" r="2.8"/>
+    <text x="29" y="181.33">4</text>
+    <circle cx="38" cy="130.67" r="2.8"/>
+    <text x="29" y="133.67">1</text>
+    <circle cx="38" cy="83" r="2.8"/>
+    <text x="29" y="86">1</text>
+    <circle cx="75.67" cy="61.33" r="2.8"/>
+    <text x="75.67" y="55.33">1</text>
+    <circle cx="113.33" cy="39.67" r="2.8"/>
+    <text x="113.33" y="33.67">5</text>
+    <circle cx="151" cy="18" r="2.8"/>
+    <text x="151" y="12">5</text>
+    <circle cx="85.67" cy="248" r="2.8"/>
+    <text x="85.67" y="262">4</text>
+    <circle cx="85.67" cy="200.33" r="2.8"/>
+    <text x="85.67" y="194.33">4</text>
+    <circle cx="85.67" cy="152.67" r="2.8"/>
+    <text x="85.67" y="146.67">1</text>
+    <circle cx="85.67" cy="105" r="2.8"/>
+    <text x="85.67" y="99">1</text>
+    <circle cx="123.33" cy="83.33" r="2.8"/>
+    <text x="123.33" y="77.33">1</text>
+    <circle cx="161" cy="61.67" r="2.8"/>
+    <text x="161" y="55.67">5</text>
+    <circle cx="198.67" cy="40" r="2.8"/>
+    <text x="198.67" y="34">5</text>
+    <circle cx="133.33" cy="270" r="2.8"/>
+    <text x="133.33" y="284">3</text>
+    <circle cx="133.33" cy="222.33" r="2.8"/>
+    <text x="133.33" y="216.33">3</text>
+    <circle cx="133.33" cy="174.67" r="2.8"/>
+    <text x="133.33" y="168.67">2</text>
+    <circle cx="133.33" cy="127" r="2.8"/>
+    <text x="133.33" y="121">2</text>
+    <circle cx="171" cy="105.33" r="2.8"/>
+    <text x="171" y="99.33">2</text>
+    <circle cx="208.67" cy="83.67" r="2.8"/>
+    <text x="208.67" y="77.67">6</text>
+    <circle cx="246.33" cy="62" r="2.8"/>
+    <text x="246.33" y="56">6</text>
+    <circle cx="181" cy="292" r="2.8"/>
+    <text x="181" y="306">3</text>
+    <circle cx="218.67" cy="270.33" r="2.8"/>
+    <text x="218.67" y="284.33">3</text>
+    <circle cx="256.33" cy="248.67" r="2.8"/>
+    <text x="256.33" y="262.67">7</text>
+    <circle cx="294" cy="227" r="2.8"/>
+    <text x="303" y="230">7</text>
+    <circle cx="181" cy="244.33" r="2.8"/>
+    <text x="173" y="240.33">3</text>
+    <circle cx="218.67" cy="222.67" r="2.8"/>
+    <text x="226.67" y="221.67">3</text>
+    <circle cx="256.33" cy="201" r="2.8"/>
+    <text x="264.33" y="200">7</text>
+    <circle cx="294" cy="179.33" r="2.8"/>
+    <text x="303" y="182.33">7</text>
+    <circle cx="181" cy="196.67" r="2.8"/>
+    <text x="173" y="192.67">2</text>
+    <circle cx="218.67" cy="175" r="2.8"/>
+    <text x="226.67" y="174">2</text>
+    <circle cx="256.33" cy="153.33" r="2.8"/>
+    <text x="264.33" y="152.33">6</text>
+    <circle cx="294" cy="131.67" r="2.8"/>
+    <text x="303" y="134.67">6</text>
+    <circle cx="181" cy="149" r="2.8"/>
+    <text x="173" y="145">2</text>
+    <circle cx="218.67" cy="127.33" r="2.8"/>
+    <text x="218.67" y="121.33">2</text>
+    <circle cx="256.33" cy="105.67" r="2.8"/>
+    <text x="256.33" y="99.67">6</text>
+    <circle cx="294" cy="84" r="2.8"/>
+    <text x="303" y="87">6</text>
+  </svg>
+</figure>
+<h2>Counting doors in the six-label square</h2>
+<div id="door-counting-square"></div>
+<p>Why must at least two <strong>different</strong> yellow label triples occur in the square? Counting the yellow triangles alone would leave open the possibility that they all carry the same three labels. The door-counting proof finds a connected group of triangles whose yellow cells, taken together, contain all four corner labels.</p>
+<p>Here the corners are 1, 3, 4, and 5. Labels 2 and 6 belong to the interiors of the top and left sides, respectively. The proof notes assign labels to the original vertices of a polytope. We will check the extra step needed for these two side labels explicitly.</p>
+<h3>Which edges connect two triangles?</h3>
+<p>Join the centers of two neighboring triangles when the labels on their shared edge <strong>do not occur together on any side of the square</strong>. For example, 1–4 gives a connection. The pair 1–3 gives none, even on an edge deep inside the grid, because both labels occur on the top side. Every connecting edge lies inside the square, since the labeling rule on the boundary would otherwise forbid its endpoints.</p>
+<section class="sperner" data-polygon-sides="4" data-labeling="six-labels" data-door-view="graph" aria-label="Restricted nerve graph of the six-label square">
+  <svg viewBox="0 0 340 300" role="img" aria-label="Lines join centers across allowed edges. The highlighted component connects triangles 1–4–5, 1–2–4, and 2–3–4."></svg>
+  <div class="sperner-panel">Each short line is one connection. The three shaded triangles form the component we will call <em>H</em>.</div>
+</section>
+<p>Read the shaded chain from 1–4–5 through 1–2–4 to 2–3–4. The first two cells share a 1–4 edge. The last two share a 2–4 edge. A gray cell from the earlier demo, such as a 1–2–3 triangle, has no connections at all: each of its three label pairs fits on the top side.</p>
+<h3>Recolor the labels and count doors</h3>
+<p>Choose a corner and an incident side. Together with the whole square, they form a <strong>flag</strong>. Give the chosen corner label color 0, the other labels on the chosen side color 1, and all remaining labels color 2. The digits at the vertices still show their original labels. A triangle is <strong>rainbow</strong> if its three vertices have three different colors. Every rainbow triangle is a yellow full cell under the original rule: the chosen side lacks color 2, and any other side containing the chosen corner lacks color 1.</p>
+<p>First choose corner 1 and the top side. Its labels 1–3–2–1–2–3 become colors 0–1–1–0–1–1. There are three changes between 0 and 1. Call each 0–1 edge a <strong>door</strong>. The top side contains all three boundary doors. For any flag, the same one-dimensional argument gives an odd number on the chosen side, since its endpoints have colors 0 and 1.</p>
+<p>Now count doors one triangle at a time. A rainbow triangle has one door. A triangle using only 0 and 1 has two doors if both colors occur. Every other triangle has none. For any collection of triangles, a shared door is counted twice if both triangles belong to the collection, and once if only one belongs. Hence <strong>the number of rainbow triangles and the number of unpaired doors have the same parity</strong>. This works whichever color we omit when defining a door. Applied to the whole square, it gives an odd number of rainbow triangles. For this first flag there is exactly one, the 1–2–4 triangle in <em>H</em>.</p>
+<section class="sperner door-explorer" data-polygon-sides="4" data-labeling="six-labels" data-door-view="flags" aria-label="Flag colorings and doors of component H">
+  <div class="door-options">
+    <label>Flag <select class="flag-choice"><option value="0">Corner 1 · top</option><option value="1">Corner 3 · top</option><option value="2">Corner 3 · right</option><option value="3">Corner 4 · right</option><option value="4">Corner 4 · bottom</option><option value="5">Corner 5 · bottom</option><option value="6">Corner 5 · left</option><option value="7">Corner 1 · left</option></select></label>
+    <label>Omitted color <select class="omit-choice"><option>0</option><option>1</option><option selected>2</option></select></label>
+  </div>
+  <div class="flag-key"><span class="flag-group"></span><span class="flag-group"></span><span class="flag-group"></span></div>
+  <svg viewBox="0 0 340 300" role="img" aria-label="Component H is shaded. Its rainbow triangles are yellow. Solid purple edges are unpaired doors and dashed green edges are paired doors."></svg>
+  <div class="sperner-panel"><strong role="status" aria-live="polite"></strong><br>Inside <em>H</em>, yellow means rainbow. Solid purple doors count once. Dashed green doors count twice.</div>
+</section>
+<h3>Why the same component stays odd</h3>
+<p>Try the following two changes in the diagram. Each time we choose the omitted colors so that the doors that disappear are paired inside their component. An unpaired door of <em>H</em> can be deep inside the square: “unpaired” means that its other triangle lies outside <em>H</em>.</p>
+<p><strong>Keep corner 1 and switch sides.</strong> Choose the top side and omit color 1. A door joins label 1 to any of 4, 5, 6. Now choose the left side and omit color 2. A door joins label 1 to either 5 or 6. The only doors lost are 1–4 edges. Every such edge is a connection in the graph, so both of its incident triangles belong to the same component. In the diagram the dashed 1–4 door disappears, while the solid 1–5 door stays.</p>
+<p><strong>Keep the top side and switch corners.</strong> Choose corner 1 and omit color 0. A door joins either 2 or 3 to a label outside the top side. Switch to corner 3 and omit color 1. The doors from label 3 remain. The extra old doors join 2 to a label outside the top side. Since 2 belongs only to the top side, every such door is again a graph connection. In <em>H</em> the dashed 2–4 door disappears, while the solid 3–4 door stays. This is the extra check for the six-label example: even though 2 is a third label on an edge, it cannot create an unpaired door in this comparison.</p>
+<p>These two moves reach all eight flags by walking around the boundary. The same reasoning works at each move. When the corner stays fixed, a lost door joins it to a label outside both incident sides. When the side stays fixed, a lost door joins a side-interior label (2 or 6, if present) to a label outside that side. In both cases the lost doors pair within each component. The parity rule therefore keeps the rainbow count of <em>H</em> odd for every flag.</p>
+<h3>What the count forces</h3>
+<p>Start a flag at any one of the four corners. That corner's label is the only label of color 0, so some rainbow triangle in <em>H</em> must carry it. Doing this four times shows that the full cells in this one component collectively carry 1, 3, 4, and 5.</p>
+<p>Start at a rainbow triangle and visit the rest of the component along graph connections. You begin with three labels. Each new triangle shares two distinct labels with a triangle already visited, so it can introduce at most one new label. A triangle that introduces a label is full, and its label triple is new. A degenerate full cell is isolated, so it cannot occur in this component. Covering four corner labels thus forces at least <strong>two distinct non-degenerate full-cell triples</strong>.</p>
+<p>In the picture, starting at 1–2–4 and crossing the two connecting edges discovers 5 and 3. That gives three distinct triples in <em>H</em>. Label 6 never appears there. This is why the proof uses the four <strong>corners</strong> in its bound of $4-2=2$. For the polytope in the proof notes, the same traversal starts with $d+1$ labels, shares $d$ at each crossing, and must reach all $n$ original vertex labels. It therefore finds at least $n-d$ distinct non-degenerate full-cell label sets.</p>
+
+</div>
+
+  </body>
+</html>

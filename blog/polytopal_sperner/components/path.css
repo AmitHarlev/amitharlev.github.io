@@ -1,0 +1,87 @@
+@font-face {
+  font-family: "CMU Serif";
+  src: url("./fonts/cmunbx.otf") format("opentype");
+  font-weight: bold;
+  font-display: swap;
+}
+
+.sperner {
+  margin: 1.4rem 0;
+  border: 1px solid #c9d3cd;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.sperner svg {
+  display: block;
+  width: min(100%, 29rem);
+  margin: .4rem auto;
+  fill: #303b35;
+  text-anchor: middle;
+  font: bold 12px "CMU Serif", serif;
+}
+#interval-plain svg,
+#interval-demo svg,
+#interval-reductions svg {
+  width: min(100%, 37.67rem);
+}
+.sperner-panel {
+  background: #f4f7f4;
+  border-top: 1px solid #d9e2db;
+  padding: .85rem 1rem 1rem;
+}
+.sperner-panel p {
+  min-height: 3em;
+  margin: 0 0 .75rem;
+}
+.sperner-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.sperner button {
+  font: inherit;
+  padding: .4rem .9rem;
+  color: #25482d;
+  background: white;
+  border: 1px solid #a2b4a6;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.sperner button[data-action="next"] {
+  color: white;
+  background: #286236;
+}
+.sperner button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.sperner button:focus-visible {
+  outline: 3px solid #386ebe;
+  outline-offset: 2px;
+}
+#tetrahedron-path:has(input:not(:checked)) .face-highlights {
+  display: none;
+}
+.door-options, .flag-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .7rem 1.1rem;
+  padding: .8rem 1rem .25rem;
+}
+.door-options select {
+  font: inherit;
+  margin-left: .25rem;
+}
+.flag-key { font-size: .9rem; }
+.flag-group {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+}
+.flag-group::before {
+  content: "";
+  width: .8rem;
+  height: .8rem;
+  border-radius: 50%;
+  background: var(--flag-color);
+}
