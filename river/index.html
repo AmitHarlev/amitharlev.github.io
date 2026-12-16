@@ -399,6 +399,17 @@ button.primary:hover { background: #21665f; }
   #tools button { font-size:11px; }
   #mark-options { font-size:11px; }
 }
+#shades { display:flex; margin: -3px 0 4px; }
+#shades button { flex:1; position:relative; }
+#shades button::before {
+  content:"";
+  background:var(--color);
+  width:30px; height:24px;
+  border-radius:6px;
+}
+#shades button[aria-pressed=true]::before { outline:2px solid var(--color); outline-offset:2px; }
+#shades svg { display:none; position:absolute; width:18px; color:white; }
+#shades [aria-pressed=true] svg { display:block; }
 </style>
 </head>
 <body>
@@ -527,6 +538,7 @@ button.primary:hover { background: #21665f; }
           <button id="redo" disabled aria-label="Redo" title="Redo"><svg><use href="#redo-icon"/></svg></button>
         </div>
       </div>
+      <div id="shades" role="group" aria-label="Shading color" hidden></div>
       <div id="tools" role="group" aria-label="Tool">
         <button data-tool="pen" aria-pressed="true"><svg><use href="#pen"/></svg><span id="pen-label">Shared</span></button>
         <button data-tool="pencil" aria-pressed="false"><svg><use href="#pencil"/></svg>Pencil</button>
@@ -564,7 +576,7 @@ button.primary:hover { background: #21665f; }
       <p>All pen colors are shared. Pencil and your previous private notes stay private. In Mark or Erase, tap Shared or Private to switch layers. Use Laser to point without drawing. Clearing your notes never clears the room.</p>
       <p>Drag between cell centers to draw. Trace back before lifting to undo a turn. Drawing over pencil with the pen leaves your notes underneath.</p>
       <p>Tap the line icon beside the colors to switch between following the grid and drawing a single straight segment at any angle.</p>
-      <p><b>Mark</b> lets you place crosses in cells or between them, shade cells, or trace borders. Tap a mark again to remove it. Drag the eraser through lines or tap a segment to erase it.</p>
+      <p><b>Mark</b> lets you place crosses in cells or between them, shade cells, or trace borders. Choose Shade and a color, then tap or drag over cells. A different color replaces the shading. Tap the same color again to remove it. Drag the eraser through lines or tap a segment to erase it.</p>
       <h3>Moving around</h3>
       <p>Slide two fingers on the board, swipe a margin, or choose <b>Scroll</b> to move with one finger. Tap the section name to jump. The paired stripes on the right mark rows with two sets of rules.</p>
       </details>
@@ -3450,6 +3462,8 @@ const colors = [
   ['Coral', '#df503c'], ['Amber', '#dc8b15'], ['Black', '#000000']
 ];
 const BLACK = 5;
+const shades = [['Gray','#152f42'], ...colors.slice(0,BLACK)];
+const tintOf = mark => mark?.tint ?? 0;
 // Earlier saves used unflagged colored pens for private notes. Never publish them.
 const shared = mark => mark?.roomInk===true || (mark?.kind==='pen' && mark.color===BLACK);
 const cols = 10, rows = 647;
@@ -3457,7 +3471,7 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const equal = (a, b) => a[0] === b[0] && a[1] === b[1];
 const isBlock = ([x, y]) => x % 1 && y % 1 && blocked.has(Math.floor(y)*cols + Math.floor(x));
 const board = $('board'), scroller = $('scroll');
-const tools = { current: 'pen', mark: 'cross', mode: 'grid', pen: BLACK, pencil: 3, eraseShared: true, shareMarks: true };
+const tools = { current: 'pen', mark: 'cross', mode: 'grid', pen: BLACK, pencil: 3, eraseShared: true, shareMarks: true, tint: 0 };
 
 // One record per segment, so a stroke can be edited from either direction.
 function keyOf(mark) {
@@ -3468,10 +3482,10 @@ function keyOf(mark) {
   return scope + (kind==='border'?'border':shared(mark)?'pen'+color+':':'line') + pair.join(':');
 }
 
-function draw({kind, a, b, color}) {
+function draw({kind, a, b, color, tint=0}) {
   const [x, y] = a;
   if (kind === 'shade') {
-    return svg('rect', {x:x-.5, y:y-.5, width:1, height:1, fill:'#152f42', opacity:.5});
+    return svg('rect', {x:x-.5, y:y-.5, width:1, height:1, fill:shades[tint??0][1], opacity:.5});
   }
   if (kind === 'cross') {
     return svg('path', {d:'M-.14 -.14L.14 .14M-.14 .14L.14 -.14',
@@ -3622,9 +3636,10 @@ function change(key, after) {
 }
 function paint(mark) {
   if (gesture.roomInk) mark.roomInk=true;
+  if (mark.kind==='shade' && gesture.tint) mark.tint=gesture.tint;
   const key = keyOf(mark), old = records.get(key);
   if (old?.kind === 'pen' && mark.kind === 'pencil') return;
-  const matches = old?.kind === mark.kind && old.color === mark.color;
+  const matches = old?.kind === mark.kind && old.color === mark.color && tintOf(old)===tintOf(mark);
   gesture.removing ??= matches;
   if (gesture.removing) {
     if (matches) change(key, undefined);
@@ -3769,7 +3784,11 @@ scroller.addEventListener('pointerdown', event => {
   const kind = tools.current === 'mark' ? tools.mark : tools.current;
   const point=coordinates(event), pos=snap(point,kind), ink=kind==='pen'||kind==='pencil';
   if (ink && isBlock(pos)) return;
-  gesture={event,kind,pos,point,eraseShared:tools.eraseShared,
+  if (kind==='shade' && tools.shareMarks && tools.tint && !canShareTints) {
+    notify('Refresh the monitor to share colored shading.');
+    return;
+  }
+  gesture={event,kind,pos,point,tint:tools.tint,eraseShared:tools.eraseShared,
     roomInk:kind==='pen' || (tools.current==='mark' && tools.shareMarks),straight:ink && tools.mode==='straight',
     color:tools[kind],changes:[],steps:[],seen:new Set(),preview:new Set(),lastFrame:performance.now()};
   if (kind==='laser') { pointLaser(point,true); return; }
@@ -3941,6 +3960,7 @@ $('rules').onclick=()=>{locate();showRules(active);};
 
 function selectTool(name) {
   tools.current=name;
+  $('shades').hidden=name!=='mark' || tools.mark!=='shade';
   board.classList.toggle('pan',name==='scroll');
   for (const btn of $('tools').children) btn.setAttribute('aria-pressed',btn.dataset.tool===name);
   const ink = name==='pen'||name==='pencil';
@@ -3981,6 +4001,19 @@ for (const btn of document.querySelectorAll('[data-mark]')) btn.onclick=()=>{
   tools.mark=btn.dataset.mark;
   selectTool('mark');
 };
+shades.forEach(([name,value],i)=>{
+  const button=document.createElement('button');
+  button.style.setProperty('--color',value);
+  button.title=name+' shading';
+  button.setAttribute('aria-label',button.title);
+  button.setAttribute('aria-pressed',i===tools.tint);
+  button.innerHTML=icon('check');
+  button.onclick=()=>{
+    tools.tint=i;
+    for (const swatch of $('shades').children) swatch.setAttribute('aria-pressed',swatch===button);
+  };
+  $('shades').append(button);
+});
 colors.forEach(([name,value],i)=>{
   const btn=document.createElement('button');
   btn.style.setProperty('--color',value);
@@ -4052,7 +4085,9 @@ function validMark(m,publicLayer) {
     if (!m || !point(m.a) || shared(m)!==publicLayer || (publicLayer && m.kind==='pencil')) return false;
     if (m.kind!=='pen' && m.kind!=='pencil' && m.color!=null) return false;
     if (m.kind==='cross') return !m.b && m.a.some(v=>v%1===.5);
-    if (m.kind==='shade') return !m.b && center(m.a);
+    if (m.kind==='shade') return !m.b && center(m.a) && Number.isInteger(tintOf(m)) &&
+      tintOf(m)>=0 && tintOf(m)<shades.length;
+    if (m.tint!=null) return false;
     if (m.kind==='border') return m.color==null && point(m.b) &&
       m.a.every(Number.isInteger) && m.b.every(Number.isInteger) &&
       Math.abs(m.a[0]-m.b[0])+Math.abs(m.a[1]-m.b[1])===1;
@@ -4191,7 +4226,7 @@ const pending=new Map();
 let peer, uplink, started=false, leaving=false, timer, retry, heartbeat, lastReply;
 // A checkpoint restore replaces the board. Discard moves still in transit
 // from the board that the host just replaced.
-let epoch=0;
+let epoch=0, canShareTints=false;
 const previousHost=version+':last-host';
 const goRoom=(code,display=false)=>location.assign(base+(display?'?display=':'?room=')+code);
 
@@ -4271,18 +4306,23 @@ function pack({kind,color,a,b}) {
   if (kind==='pen' && color===BLACK) return [...a,...b];
   return [kind==='pen'?color:kind,...a,...(b||[])];
 }
-function unpack(data) {
+function unpack(data,tint) {
   if (!Array.isArray(data) || ![3,4,5].includes(data.length)) return;
   const [tag,x,y,u,v]=data.length===4?[BLACK,...data]:data;
   const mark={kind:Number.isInteger(tag)?'pen':tag,a:[x,y],roomInk:true};
   if (mark.kind==='pen') mark.color=tag;
   if (u!==undefined) mark.b=[u,v];
+  if (mark.kind==='shade' && tint!=null) mark.tint=tint;
   if (validMark(mark,true)) return mark;
 }
 function sendBoard(link) {
-  const lines=ownMarks().map(pack);
-  link.send({type:'start',row:position(),epoch,tools:2});
-  for (let i=0;i<lines.length;i+=128) link.send({type:'chunk',lines:lines.slice(i,i+128)});
+  // Keep the original coordinates intact so older phones show gray shading.
+  const marks=ownMarks();
+  link.send({type:'start',row:position(),epoch,tools:2,shadeColors:true});
+  for (let i=0;i<marks.length;i+=128) {
+    const chunk=marks.slice(i,i+128);
+    link.send({type:'chunk',lines:chunk.map(pack),tints:chunk.map(m=>m.tint)});
+  }
   link.send({type:'ready'});
 }
 function showLatest(mark) {
@@ -4303,7 +4343,7 @@ function accept(link) {
     if (msg?.type==='laser') return relayLaser(link,msg.at);
     if (msg?.type==='ping') return link.send({type:'pong'});
     if (msg?.type!=='ink' || typeof msg.on!=='boolean' || (msg.epoch??0)!==epoch) return;
-    const mark=unpack(msg.line);
+    const mark=unpack(msg.line,msg.tint);
     if (!mark) return;
     const key=keyOf(mark);
     const allowed=records.size<50000 || records.has(key);
@@ -4311,7 +4351,7 @@ function accept(link) {
     render(key,on?mark:null);
     if (on) showLatest(mark);
     for (const other of players) {
-      if (other.open) other.send({type:'ink',line:pack(mark),on,mine:other===link});
+      if (other.open) other.send({type:'ink',line:pack(mark),tint:mark.tint,on,mine:other===link});
     }
     clearTimeout(saveInkTimer);
     saveInkTimer=setTimeout(saveDrawing,100);
@@ -4328,7 +4368,7 @@ function sendInk(mark,on) {
   if (!uplink?.open) return;
   const key=keyOf(mark);
   pending.set(key,(pending.get(key)||0)+1);
-  uplink.send({type:'ink',line:pack(mark),on,epoch});
+  uplink.send({type:'ink',line:pack(mark),tint:mark.tint,on,epoch});
 }
 // A later edit by another person supersedes local undo on that edge only.
 function forget(predicate) {
@@ -4341,7 +4381,7 @@ function forget(predicate) {
   updateHistory();
 }
 function receiveInk(msg) {
-  const mark=unpack(msg.line);
+  const mark=unpack(msg.line,msg.tint);
   if (!mark || typeof msg.on!=='boolean') return;
   const key=keyOf(mark);
   if (msg.mine && pending.has(key)) {
@@ -4375,12 +4415,13 @@ function joinDisplay(p) {
         waiting('Refresh the monitor to enable shared colors, marks and Laser. You’ll reconnect automatically.');
         return;
       }
+      canShareTints=msg.shadeColors===true;
       snapshot=[];
       nextEpoch=msg.epoch??0;
       initialRow=clamp(msg.row,0,rows);
     } else if (msg?.type==='chunk' && snapshot && Array.isArray(msg.lines) && msg.lines.length<=128) {
-      for (const line of msg.lines) {
-        const mark=unpack(line);
+      for (const [i,line] of msg.lines.entries()) {
+        const mark=unpack(line,msg.tints?.[i]);
         if (mark && snapshot.length<50000) snapshot.push(mark);
       }
     } else if (msg?.type==='ready' && snapshot) {
