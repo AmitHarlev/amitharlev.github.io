@@ -148,7 +148,7 @@ header {
 #sheets img { width: 100%; height: 0; display: block; mix-blend-mode: lighten; }
 #margin { overflow: visible; pointer-events: none; }
 #drawing { overflow: visible; stroke-linecap: round; stroke-linejoin: round; }
-#shared .deleting { stroke: #d63e2a; stroke-dasharray: .18 .1; }
+#drawing .deleting { stroke: #d63e2a; stroke-dasharray: .18 .1; }
 footer {
   background: #fffef9;
   box-shadow: 0 -4px 18px #253c3412;
@@ -308,7 +308,7 @@ h1 { font: bold clamp(30px,8vw,41px)/1.1 Georgia,serif; letter-spacing: -.055em;
 .entry strong { color: black; }
 #choices { margin-top: 30px; display: flex; flex-direction: column; gap: 18px; }
 .primary, .secondary { width: 100%; gap: 10px; min-height: 50px; }
-button.primary:enabled, #erase-layer[aria-pressed=true] { color: white; background: var(--ink); }
+button.primary:enabled, #mark-layer[aria-pressed=true], #erase-layer[aria-pressed=true] { color: white; background: var(--ink); }
 button.primary:hover { background: #21665f; }
 .secondary, #erase-layer { background: var(--soft); color: #105752; }
 #resume { margin-top: 8px; }
@@ -364,7 +364,7 @@ button.primary:hover { background: #21665f; }
 #colors .black { order: -1; }
 #colors .black::before { border-radius: 7px; }
 #tools button[data-tool=pen].black[aria-pressed=true] { background: #111; }
-#erase-options { font-size: clamp(11px,3.25vw,14px); }
+#mark-options, #erase-options { font-size: clamp(11px,3.25vw,14px); }
 #erase-options button { line-height: 1.15; }
 #notice { z-index: 2; }
 @media (max-width: 760px) {
@@ -385,6 +385,20 @@ button.primary:hover { background: #21665f; }
   footer { padding-inline: 5px; }
 }
 #lobby.overlay { position: fixed; inset: 0; z-index: 4; background: #11373999; }
+#host-laser { display: none; }
+.host #host-laser { display: inline-flex; }
+#host-laser[aria-pressed=true], #tools [data-tool=laser][aria-pressed=true] { color:white; background:#be2549; }
+#mark-options #mark-layer { flex:1.4; }
+#laser-options { color:var(--muted); font-size:clamp(11px,3vw,14px); text-align:center; }
+#drawing rect.deleting { fill:#d63e2a; opacity:.55; }
+#lasers .fade { opacity:0; transition:opacity .4s; }
+@media (max-height:510px) {
+  #tools button { flex-direction:column; font-size:11px; gap:1px; }
+}
+@media (max-width:380px) {
+  #tools button { font-size:11px; }
+  #mark-options { font-size:11px; }
+}
 </style>
 </head>
 <body>
@@ -417,6 +431,7 @@ button.primary:hover { background: #21665f; }
   <symbol id="bend" viewBox="0 0 24 24"><path d="M5 16V6h11"/><circle cx="5" cy="18" r="2.3"/><circle cx="18.5" cy="6" r="2.3"/></symbol>
   <symbol id="straight" viewBox="0 0 24 24"><path d="M7 17 17 7"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="18.5" cy="5.5" r="2.3"/></symbol>
   <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" stroke-width="3"/></symbol>
+  <symbol id="laser-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="8"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></symbol>
 </svg>
 
   <section id="lobby">
@@ -433,7 +448,7 @@ button.primary:hover { background: #21665f; }
         <g stroke="#11625c" stroke-width="4" fill="#faf8f0"><circle cx="11" cy="36" r="6"/><circle cx="341" cy="36" r="6"/></g>
       </svg>
       <h1>Rorschach’s River</h1>
-      <p>Draw in <strong>black</strong> for everyone to see.<br>Colors, pencil and marks stay on your device.</p>
+      <p>All pen colors are shared. Pencil is private.<br>Choose shared or private marks.</p>
       <div id="choices">
         <div id="host-choice">
           <button class="primary" id="host"><svg><use href="#monitor"/></svg> Host on this screen</button>
@@ -473,6 +488,7 @@ button.primary:hover { background: #21665f; }
           <span id="section-name">Simple Path</span>
           <svg><use href="#down"/></svg>
         </button>
+        <button id="host-laser" aria-label="Laser pointer" title="Laser pointer" aria-pressed="false"><svg><use href="#laser-icon"/></svg></button>
         <button id="rules" aria-haspopup="dialog"><svg><use href="#book"/></svg> Rules</button>
         <button id="menu" aria-label="Save progress and help" aria-haspopup="dialog"><svg><use href="#more"/></svg></button>
       </div>
@@ -483,7 +499,7 @@ button.primary:hover { background: #21665f; }
           <div id="sheets" aria-hidden="true"></div>
           <svg id="margin" viewBox="0 0 10 647" aria-hidden="true"></svg>
           <svg id="drawing" viewBox="0 0 10 647" aria-label="Puzzle drawing surface">
-            <g id="shading"></g><g id="marks"></g><g id="shared"></g><g id="cursor" pointer-events="none"></g>
+            <g id="room-shading"></g><g id="shading"></g><g id="marks"></g><g id="shared"></g><g id="black-ink"></g><g id="cursor" pointer-events="none"></g><g id="lasers" pointer-events="none"></g>
           </svg>
         </div>
         <div class="end">End of the river</div>
@@ -496,8 +512,9 @@ button.primary:hover { background: #21665f; }
           <button id="line-mode" aria-label="Line style" aria-haspopup="dialog" title="Line style"><svg><use href="#bend"/></svg></button>
         </div>
         <div class="settings" id="mark-options" hidden>
-          <button data-mark="cross">Cross</button><button data-mark="shade">Shade</button><button data-mark="border">Border</button>
+          <button id="mark-layer" aria-pressed="true">Shared ⇄</button><button data-mark="cross">Cross</button><button data-mark="shade">Shade</button><button data-mark="border">Border</button>
         </div>
+        <div class="settings" id="laser-options" hidden>Point for everyone · Fades on release</div>
         <div class="settings" id="erase-options" hidden>
           <button id="erase-layer" aria-pressed="false">Private</button>
           <button id="clear-pencil">Clear pencil</button><button id="clear-all">Clear mine</button>
@@ -515,6 +532,7 @@ button.primary:hover { background: #21665f; }
         <button data-tool="pencil" aria-pressed="false"><svg><use href="#pencil"/></svg>Pencil</button>
         <button data-tool="mark" aria-pressed="false"><svg><use href="#cross"/></svg><span>Mark</span></button>
         <button data-tool="erase" aria-pressed="false"><svg><use href="#eraser"/></svg>Erase</button>
+        <button data-tool="laser" aria-pressed="false"><svg><use href="#laser-icon"/></svg>Laser</button>
         <button data-tool="scroll" aria-pressed="false"><svg><use href="#hand"/></svg>Scroll</button>
       </div>
     </footer>
@@ -543,8 +561,8 @@ button.primary:hover { background: #21665f; }
       <details class="instructions">
         <summary>How to play</summary>
       <h3>Drawing</h3>
-      <p>Black ink is shared live. Other colors, pencil and marks stay private. In Erase, tap Private or Black to switch which lines you erase. Clearing your notes never clears the room.</p>
-      <p>Drag between cell centers to draw. Trace back before lifting to undo a turn. Draw over dotted pencil with the pen to ink it.</p>
+      <p>All pen colors are shared. Pencil and your previous private notes stay private. In Mark or Erase, tap Shared or Private to switch layers. Use Laser to point without drawing. Clearing your notes never clears the room.</p>
+      <p>Drag between cell centers to draw. Trace back before lifting to undo a turn. Drawing over pencil with the pen leaves your notes underneath.</p>
       <p>Tap the line icon beside the colors to switch between following the grid and drawing a single straight segment at any angle.</p>
       <p><b>Mark</b> lets you place crosses in cells or between them, shade cells, or trace borders. Tap a mark again to remove it. Drag the eraser through lines or tap a segment to erase it.</p>
       <h3>Moving around</h3>
@@ -3432,19 +3450,22 @@ const colors = [
   ['Coral', '#df503c'], ['Amber', '#dc8b15'], ['Black', '#000000']
 ];
 const BLACK = 5;
-const shared = mark => mark?.kind==='pen' && mark.color===BLACK;
+// Earlier saves used unflagged colored pens for private notes. Never publish them.
+const shared = mark => mark?.roomInk===true || (mark?.kind==='pen' && mark.color===BLACK);
 const cols = 10, rows = 647;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const equal = (a, b) => a[0] === b[0] && a[1] === b[1];
 const isBlock = ([x, y]) => x % 1 && y % 1 && blocked.has(Math.floor(y)*cols + Math.floor(x));
 const board = $('board'), scroller = $('scroll');
-const tools = { current: 'pen', mark: 'cross', mode: 'grid', pen: BLACK, pencil: 3, eraseBlack: false };
+const tools = { current: 'pen', mark: 'cross', mode: 'grid', pen: BLACK, pencil: 3, eraseShared: true, shareMarks: true };
 
 // One record per segment, so a stroke can be edited from either direction.
-function keyOf({kind, a, b, color}) {
-  if (!b) return kind + a;
+function keyOf(mark) {
+  const {kind,a,b,color}=mark;
+  const scope=shared(mark)?'room:':'';
+  if (!b) return scope + kind + a;
   const pair = [a.join(','), b.join(',')].sort();
-  return (kind==='pen' && color===BLACK ? 'black' : kind === 'border' ? 'border' : 'line') + pair.join(':');
+  return scope + (kind==='border'?'border':shared(mark)?'pen'+color+':':'line') + pair.join(':');
 }
 
 function draw({kind, a, b, color}) {
@@ -3470,7 +3491,7 @@ function render(key, mark) {
   nodes.get(key)?.remove();
   if (mark) {
     const node = draw(mark);
-    $(shared(mark) ? 'shared' : mark.kind === 'shade' ? 'shading' : 'marks').append(node);
+    $(shared(mark) ? (mark.kind==='shade'?'room-shading':mark.color===BLACK?'black-ink':'shared') : mark.kind === 'shade' ? 'shading' : 'marks').append(node);
     records.set(key, mark);
     nodes.set(key, node);
   } else {
@@ -3487,10 +3508,11 @@ function updateHistory() {
 }
 
 // Keep shared lines on the board until the player approves the whole gesture.
-function confirmBlackDeletion(keys, apply) {
+function confirmSharedDeletion(keys, apply) {
   const lines=keys.map(key=>nodes.get(key));
   for (const line of lines) line.classList.add('deleting');
-  const what=lines.length===1?'1 black segment':lines.length+' black segments';
+  const black=keys.every(key=>records.get(key).color===BLACK);
+  const what=lines.length+' '+(black?'black segment':'shared item')+(lines.length===1?'':'s');
   confirmAction('Delete for everyone?', 'This will remove '+what+' from the shared board.',
     'Delete',()=>{
       // A replacement on the same edge is a new line, outside this confirmation.
@@ -3509,7 +3531,7 @@ function commit(changes) {
   if (!changes.length) return;
   const deletions=changes.filter(([,before,after])=>shared(before) && !after);
   if (deletions.length) {
-    confirmBlackDeletion(deletions.map(([key])=>key),()=>{
+    confirmSharedDeletion(deletions.map(([key])=>key),()=>{
       for (const [key] of deletions) localEdit(key,undefined);
       recordHistory(changes);
     });
@@ -3549,7 +3571,7 @@ function historyStep(redo) {
     updateHistory();
     saveDrawing();
   }
-  if (deletions.length) confirmBlackDeletion(deletions.map(([key])=>key),apply);
+  if (deletions.length) confirmSharedDeletion(deletions.map(([key])=>key),apply);
   else apply();
 }
 function clearMarks(pencilOnly) {
@@ -3562,8 +3584,8 @@ function clearMarks(pencilOnly) {
   }
   commit(batch);
 }
-function replaceDrawing(marks, black=hosting) {
-  for (const [key,mark] of records) if (shared(mark)===black) render(key, null);
+function replaceDrawing(marks) {
+  for (const [key,mark] of records) if (shared(mark)===hosting) render(key, null);
   for (const mark of marks) render(keyOf(mark), mark);
   past.length = future.length = 0;
   updateHistory();
@@ -3599,6 +3621,7 @@ function change(key, after) {
   } else localEdit(key,after);
 }
 function paint(mark) {
+  if (gesture.roomInk) mark.roomInk=true;
   const key = keyOf(mark), old = records.get(key);
   if (old?.kind === 'pen' && mark.kind === 'pencil') return;
   const matches = old?.kind === mark.kind && old.color === mark.color;
@@ -3611,7 +3634,7 @@ function paint(mark) {
 function erase([x,y]) {
   let closest = .34, selected;
   for (const [key,{a,b,kind}] of records) {
-    if (key.startsWith('black')!==tools.eraseBlack || gesture.preview.has(key)) continue;
+    if (key.startsWith('room:')!==gesture.eraseShared || gesture.preview.has(key)) continue;
     if (b && (y < Math.min(a[1],b[1])-.35 || y > Math.max(a[1],b[1])+.35)) continue;
     let dx=x-a[0], dy=y-a[1];
     if (b) {
@@ -3685,6 +3708,7 @@ function moveTip(g) {
 function follow(event) {
   const g = gesture;
   const p = coordinates(event);
+  if (g.kind==='laser') { pointLaser(p); return; }
   const [x,y] = g.point;
   const n = g.straight ? 1 : Math.ceil(Math.hypot(p[0]-x,p[1]-y)*5);
   // Interpolate sparse touch events so a fast drag cannot skip a cell.
@@ -3696,6 +3720,7 @@ function follow(event) {
 function endGesture(cancel) {
   if (!gesture) return;
   cancelAnimationFrame(frame);
+  if (gesture.kind==='laser') { stopLaser(); gesture=null; return; }
   const {kind,color,pos,to,point,straight,changes} = gesture;
   if (cancel) revert(changes,gesture.preview);
   else {
@@ -3744,8 +3769,10 @@ scroller.addEventListener('pointerdown', event => {
   const kind = tools.current === 'mark' ? tools.mark : tools.current;
   const point=coordinates(event), pos=snap(point,kind), ink=kind==='pen'||kind==='pencil';
   if (ink && isBlock(pos)) return;
-  gesture={event,kind,pos,point,straight:ink && tools.mode==='straight',
+  gesture={event,kind,pos,point,eraseShared:tools.eraseShared,
+    roomInk:kind==='pen' || (tools.current==='mark' && tools.shareMarks),straight:ink && tools.mode==='straight',
     color:tools[kind],changes:[],steps:[],seen:new Set(),preview:new Set(),lastFrame:performance.now()};
+  if (kind==='laser') { pointLaser(point,true); return; }
   if (ink || kind==='border') {
     if (!gesture.straight) {
       gesture.tip=draw({kind,color:gesture.color,a:pos,b:pos});
@@ -3921,26 +3948,36 @@ function selectTool(name) {
     group.hidden=group.id!==(ink?'ink':name)+'-options';
   }
   Array.from($('colors').children).forEach((btn,i)=>{
+    btn.title=btn.dataset.name+(name==='pen'?' · shared with everyone':' · private');
+    btn.setAttribute('aria-label',btn.title);
     btn.hidden=i===BLACK && name!=='pen';
     btn.setAttribute('aria-pressed',tools[name]===i);
   });
-  if (ink || name==='mark') tools.eraseBlack=name==='pen' && tools.pen===BLACK;
-  $('erase-layer').textContent=tools.eraseBlack?'Black ⇄':'Private ⇄';
-  $('erase-layer').setAttribute('aria-pressed',tools.eraseBlack);
-  $('pen-label').textContent=tools.pen===BLACK?'Shared':'Pen';
+  if (ink || name==='mark') tools.eraseShared=name==='pen'||(name==='mark' && tools.shareMarks);
+  $('mark-layer').textContent=tools.shareMarks?'Shared ⇄':'Private ⇄';
+  $('mark-layer').setAttribute('aria-pressed',tools.shareMarks);
+  $('host-laser').setAttribute('aria-pressed',name==='laser');
+  $('erase-layer').textContent=tools.eraseShared?'Shared ⇄':'Private ⇄';
+  $('erase-layer').setAttribute('aria-pressed',tools.eraseShared);
+  $('pen-label').textContent='Pen';
   $('pen-label').parentElement.classList.toggle('black',tools.pen===BLACK);
-  for (const btn of $('mark-options').children) btn.setAttribute('aria-pressed',btn.dataset.mark===tools.mark);
+  for (const btn of document.querySelectorAll('[data-mark]')) btn.setAttribute('aria-pressed',btn.dataset.mark===tools.mark);
   document.querySelector('[data-tool="mark"] use').setAttribute('href','#'+tools.mark);
   $('line-mode').dataset.mode=tools.mode;
   $('line-mode').innerHTML=icon(tools.mode==='grid'?'bend':'straight');
 }
+$('host-laser').onclick=()=>selectTool(tools.current==='laser'?'scroll':'laser');
+$('mark-layer').onclick=()=>{
+  tools.shareMarks=!tools.shareMarks;
+  selectTool('mark');
+};
 $('erase-layer').onclick=()=>{
-  tools.eraseBlack=!tools.eraseBlack;
+  tools.eraseShared=!tools.eraseShared;
   selectTool('erase');
-  notify(tools.eraseBlack?'Erasing shared black lines':'Erasing private notes');
+  notify(tools.eraseShared?'Erasing shared ink and marks':'Erasing private notes');
 };
 for (const btn of $('tools').children) btn.onclick=()=>selectTool(btn.dataset.tool);
-for (const btn of $('mark-options').children) btn.onclick=()=>{
+for (const btn of document.querySelectorAll('[data-mark]')) btn.onclick=()=>{
   tools.mark=btn.dataset.mark;
   selectTool('mark');
 };
@@ -3948,8 +3985,7 @@ colors.forEach(([name,value],i)=>{
   const btn=document.createElement('button');
   btn.style.setProperty('--color',value);
   btn.classList.toggle('black',i===BLACK);
-  btn.title=i===BLACK?'Black · shared with everyone':name+' · private';
-  btn.setAttribute('aria-label',btn.title);
+  btn.dataset.name=name;
   btn.innerHTML=icon('check');
   btn.onclick=()=>{ tools[tools.current]=i; selectTool(tools.current); };
   $('colors').append(btn);
@@ -4012,23 +4048,25 @@ function validLine(a,b) {
   return a[1]>=634.5 && (b[0]===0 || b[0]===cols || b[1]===rows) &&
     Math.abs(a[0]-b[0])+Math.abs(a[1]-b[1])===.5;
 }
-function validMarks(marks) {
-  return Array.isArray(marks) && marks.length<=50000 && marks.every(m=>{
-    if (!m || !point(m.a) || shared(m)!==hosting) return false;
+function validMark(m,publicLayer) {
+    if (!m || !point(m.a) || shared(m)!==publicLayer || (publicLayer && m.kind==='pencil')) return false;
+    if (m.kind!=='pen' && m.kind!=='pencil' && m.color!=null) return false;
     if (m.kind==='cross') return !m.b && m.a.some(v=>v%1===.5);
     if (m.kind==='shade') return !m.b && center(m.a);
     if (m.kind==='border') return m.color==null && point(m.b) &&
       m.a.every(Number.isInteger) && m.b.every(Number.isInteger) &&
       Math.abs(m.a[0]-m.b[0])+Math.abs(m.a[1]-m.b[1])===1;
     return ['pen','pencil'].includes(m.kind) && validLine(m.a,m.b) &&
-      Number.isInteger(m.color) && m.color>=0 && m.color<=(hosting?BLACK:BLACK-1);
-  });
+      Number.isInteger(m.color) && m.color>=0 && m.color<=(publicLayer?BLACK:BLACK-1);
+}
+function validMarks(marks) {
+  return Array.isArray(marks) && marks.length<=50000 && marks.every(m=>validMark(m,hosting));
 }
 function snapshot() {
-  return {version,layer:hosting?'black':'private',marks:ownMarks(),position:position(),savedAt:Date.now()};
+  return {version,layer:hosting?'shared':'private',marks:ownMarks(),position:position(),savedAt:Date.now()};
 }
 function validSave(data) {
-  return data?.version===version && (data.layer||'private')===(hosting?'black':'private') &&
+  return data?.version===version && (hosting?['black','shared'].includes(data.layer):(data.layer||'private')==='private') &&
     validMarks(data.marks) && Number.isFinite(data.position);
 }
 function loadProgress(data) {
@@ -4048,8 +4086,8 @@ $('menu').onclick=()=>{
   $('leave').onclick=()=> hosting ? confirmAction('Close room?',
     'Players will disconnect. You can resume this room in this browser.', 'Close room',leaveRoom) : leaveRoom();
   $('save-info').textContent=hosting?
-    'The shared black lines save automatically here. Restoring a save changes the board for everyone.':
-    'Your private notes and position save automatically for this room. The host saves the shared black lines.';
+    'The shared lines and marks save automatically here. Restoring a save changes the board for everyone.':
+    'Your private notes and position save automatically for this room. The host saves the shared lines and marks.';
   if (hosting) content.querySelector('.instructions').hidden=true;
   let saved;
   function showSave() {
@@ -4076,7 +4114,7 @@ $('menu').onclick=()=>{
     } else showSave();
   };
   $('restore').onclick=()=>confirmAction('Restore progress?',
-    hosting?'Replace the black lines for everyone with this checkpoint?':'Replace your private notes and position with this checkpoint?', 'Restore',()=>loadProgress(saved));
+    hosting?'Replace the shared board for everyone with this checkpoint?':'Replace your private notes and position with this checkpoint?', 'Restore',()=>loadProgress(saved));
   $('export').onclick=()=>{
     const data=JSON.stringify(snapshot());
     const a=document.createElement('a');
@@ -4095,7 +4133,7 @@ $('backup').onchange=async event=>{
     if (file.size>8000000) throw Error();
     const data=JSON.parse(await file.text());
     if (!validSave(data)) throw Error();
-    confirmAction('Load saved copy?', hosting?'Replace the black lines for everyone with this copy?':'Replace your private notes with this copy?', 'Load copy',()=>loadProgress(data));
+    confirmAction('Load saved copy?', hosting?'Replace the shared board for everyone with this copy?':'Replace your private notes with this copy?', 'Load copy',()=>loadProgress(data));
   } catch {
     show('Couldn’t load this file','<p>Choose a '+(hosting?'shared board':'private notes')+' JSON file from this puzzle. Your progress is unchanged.</p>');
   }
@@ -4144,8 +4182,7 @@ function syncView() {
   saveTimer=setTimeout(savePosition,250);
 }
 
-    // A single browser owns the shared board. Only black segment coordinates travel
-// over ordered WebRTC data channels. Every phone maintains its own private layer.
+    // The monitor owns shared ink. Private notes never leave the player.
 const codePattern=/^[A-Z0-9]{6}$/;
 const base=new URL(location.pathname,location.href).href;
 const hostId='river-v1-'+room;
@@ -4228,22 +4265,29 @@ function openDisplay() {
 
 // Compact messages keep even a full river snapshot below data channel limits
 // by splitting it into chunks. Never relay arbitrary objects from a guest.
-function pack({a,b}) { return [...a,...b]; }
-function unpack(coords) {
-  if (!Array.isArray(coords) || coords.length!==4) return;
-  const a=coords.slice(0,2), b=coords.slice(2);
-  if (!validLine(a,b)) return;
-  return {kind:'pen',color:BLACK,a,b};
+// Keep the original four-number format for black lines. Old clients ignore
+// the new tagged arrays, so they still see black without misreading colors.
+function pack({kind,color,a,b}) {
+  if (kind==='pen' && color===BLACK) return [...a,...b];
+  return [kind==='pen'?color:kind,...a,...(b||[])];
+}
+function unpack(data) {
+  if (!Array.isArray(data) || ![3,4,5].includes(data.length)) return;
+  const [tag,x,y,u,v]=data.length===4?[BLACK,...data]:data;
+  const mark={kind:Number.isInteger(tag)?'pen':tag,a:[x,y],roomInk:true};
+  if (mark.kind==='pen') mark.color=tag;
+  if (u!==undefined) mark.b=[u,v];
+  if (validMark(mark,true)) return mark;
 }
 function sendBoard(link) {
   const lines=ownMarks().map(pack);
-  link.send({type:'start',row:position(),epoch});
+  link.send({type:'start',row:position(),epoch,tools:2});
   for (let i=0;i<lines.length;i+=128) link.send({type:'chunk',lines:lines.slice(i,i+128)});
   link.send({type:'ready'});
 }
 function showLatest(mark) {
   if (!$('follow').checked) return;
-  const row=mark.b[1], size=cellSize(), span=scroller.clientHeight/size;
+  const row=(mark.b||mark.a)[1], size=cellSize(), span=scroller.clientHeight/size;
   const top=offset()/size;
   if (row<top+.45 || row>top+span-.45) scroller.scrollTop+=(row-top-span/2)*size;
 }
@@ -4256,6 +4300,7 @@ function accept(link) {
   });
   link.on('data',msg=>{
     if (!players.has(link)) return;
+    if (msg?.type==='laser') return relayLaser(link,msg.at);
     if (msg?.type==='ping') return link.send({type:'pong'});
     if (msg?.type!=='ink' || typeof msg.on!=='boolean' || (msg.epoch??0)!==epoch) return;
     const mark=unpack(msg.line);
@@ -4325,6 +4370,11 @@ function joinDisplay(p) {
     if (link!==uplink) return;
     lastReply=Date.now();
     if (msg?.type==='start' && Number.isFinite(msg.row)) {
+      if (msg.tools!==2) {
+        clearTimeout(timer);
+        waiting('Refresh the monitor to enable shared colors, marks and Laser. You’ll reconnect automatically.');
+        return;
+      }
       snapshot=[];
       nextEpoch=msg.epoch??0;
       initialRow=clamp(msg.row,0,rows);
@@ -4339,11 +4389,11 @@ function joinDisplay(p) {
       else {
         if (gesture) {
           for (const change of gesture.changes) {
-            if (change[0].startsWith('black')) change.superseded=true;
+            if (change[0].startsWith('room:')) change.superseded=true;
           }
           endGesture(true);
         }
-        forget(key=>key.startsWith('black'));
+        forget(key=>key.startsWith('room:'));
         for (const [key,mark] of records) if (shared(mark)) render(key,null);
       }
       pending.clear();
@@ -4352,9 +4402,10 @@ function joinDisplay(p) {
       snapshot=null;
       $('lobby').hidden=true;
       $('game').inert=false;
-      notify(started?'Board synced':'Black ink is shared · Colors are private');
+      notify(started?'Board synced':'All pens are shared · Pencil is private');
       started=true;
     } else if (msg?.type==='ink' && started) receiveInk(msg);
+    else if (msg?.type==='laser' && started && Number.isInteger(msg.id)) showLaser(msg.id,msg.at);
   });
   link.on('open',()=>{
     lastReply=Date.now();
@@ -4426,6 +4477,60 @@ if (codePattern.test(room)) {
   waiting((hosting?'Opening room ':'Joining room ')+room+'…');
   connect();
 } else if (params.has('room') || hosting) waiting('Room codes are six letters or numbers.');
+
+// Pointers use board coordinates. No drawing, history or storage writes.
+const dots=new Map();
+let nextLaser=1, laserTimer, lastLaser=0, laserPoint;
+function validLaser(at) {
+  return Array.isArray(at) && at.length===2 && at.every((v,i)=>Number.isFinite(v) && v>=0 && v<=(i?rows:cols));
+}
+function showLaser(id,at) {
+  if (!validLaser(at)) return;
+  let dot=dots.get(id);
+  if (!dot) {
+    const node=svg('g',{});
+    node.append(svg('circle',{r:.46,fill:'#ff00462b',stroke:'white','stroke-width':.12}),
+      svg('circle',{r:.46,fill:'none',stroke:'#ff0046','stroke-width':.075}),
+      svg('circle',{r:.115,fill:'#ff0046',stroke:'white','stroke-width':.045}));
+    $('lasers').append(node);
+    dot={node};
+    dots.set(id,dot);
+  }
+  dot.node.setAttribute('transform','translate('+at.join(' ')+')');
+  dot.node.classList.remove('fade');
+  clearTimeout(dot.timer);
+  dot.timer=setTimeout(()=>{
+    dot.node.classList.add('fade');
+    dot.timer=setTimeout(()=>{dot.node.remove();dots.delete(id);},420);
+  },850);
+}
+function relayLaser(sender,at) {
+  if (!validLaser(at)) return;
+  const id=sender ? (sender.laserId??=nextLaser++) : 0;
+  showLaser(id,at);
+  if (sender && gesture?.kind!=='laser') showLatest({a:at});
+  for (const player of players) {
+    if (player!==sender && player.open) player.send({type:'laser',at,id});
+  }
+}
+function transmitLaser() {
+  if (!laserPoint) return;
+  lastLaser=performance.now();
+  if (hosting) relayLaser(null,laserPoint);
+  else if (uplink?.open) uplink.send({type:'laser',at:laserPoint});
+}
+function pointLaser([x,y],start=false) {
+  laserPoint=[clamp(x,0,cols),clamp(y,0,rows)];
+  showLaser(hosting?0:-1,laserPoint);
+  if (start) laserTimer=setInterval(transmitLaser,400);
+  if (start || performance.now()-lastLaser>=33) transmitLaser();
+}
+function stopLaser() {
+  clearInterval(laserTimer);
+  transmitLaser();
+  laserPoint=null;
+}
+window.addEventListener('blur',()=>{if (gesture?.kind==='laser') endGesture(true);});
 
   </script>
 </body>
