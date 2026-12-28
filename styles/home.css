@@ -133,7 +133,8 @@ div#pagetitle {
 
 #headerimg img {
     max-width: 100%;
-    height: auto;
+    object-fit: cover;
+    object-position: 50% 10%;
 }
 
 /* Mobile responsiveness for home page */
